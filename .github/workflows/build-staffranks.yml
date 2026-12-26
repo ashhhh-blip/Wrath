@@ -3,8 +3,6 @@ name: Build StaffRanks
 on:
   workflow_dispatch:
   push:
-    paths:
-      - ".github/workflows/build-staffranks.yml"
 
 jobs:
   build:
