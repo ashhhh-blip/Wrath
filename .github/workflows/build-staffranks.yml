@@ -1,4 +1,4 @@
-name: Build StaffRanks and EchoBlade
+name: Build StaffRanks
 
 on:
   workflow_dispatch:
@@ -8,60 +8,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Download and extract source archives
+      - name: Download and extract StaffRanks source
         run: |
-          mkdir -p staffranks-src echoblade-src output/staffranks output/echoblade
           curl -L --fail "https://raw.githubusercontent.com/ashhhh-blip/Wrath/main/StaffRanks%20(1).zip" -o StaffRanks.zip
-          curl -L --fail "https://raw.githubusercontent.com/ashhhh-blip/Wrath/main/EchoBlade-source%20(1).zip" -o EchoBlade.zip
-          unzip -q StaffRanks.zip -d staffranks-src
-          unzip -q EchoBlade.zip -d echoblade-src
-          echo "StaffRanks files:" && find staffranks-src -maxdepth 4 -type f | head -40
-          echo "EchoBlade files:" && find echoblade-src -maxdepth 4 -type f | head -40
-          test -n "$(find staffranks-src -name build.gradle -o -name build.gradle.kts | head -1)"
-          test -n "$(find echoblade-src -name build.gradle -o -name build.gradle.kts | head -1)"
+          unzip -q StaffRanks.zip
+          test -f StaffRanks/build.gradle.kts
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
 
-      - name: Build StaffRanks
-        shell: bash
-        run: |
-          BUILD_FILE="$(find staffranks-src -name build.gradle -o -name build.gradle.kts | head -1)"
-          PROJECT_DIR="$(dirname "$BUILD_FILE")"
-          gradle -p "$PROJECT_DIR" build --no-daemon
-          find "$PROJECT_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' -exec cp {} output/staffranks/ \;
-          test -n "$(find output/staffranks -name '*.jar' -print -quit)"
+      - name: Build plugin
+        working-directory: StaffRanks
+        run: gradle build --no-daemon
 
-      - name: Build EchoBlade
-        shell: bash
-        run: |
-          BUILD_FILE="$(find echoblade-src -name build.gradle -o -name build.gradle.kts | head -1)"
-          PROJECT_DIR="$(dirname "$BUILD_FILE")"
-          gradle -p "$PROJECT_DIR" build --no-daemon
-          find "$PROJECT_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' -exec cp {} output/echoblade/ \;
-          test -n "$(find output/echoblade -name '*.jar' -print -quit)"
-
-      - name: Upload StaffRanks JAR
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: staffranks-jar
-          path: output/staffranks/*.jar
-          if-no-files-found: error
-
-      - name: Upload EchoBlade JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: echoblade-jar
-          path: output/echoblade/*.jar
+          path: StaffRanks/build/libs/*.jar
           if-no-files-found: error
